@@ -21,21 +21,39 @@ app.add_middleware(
 @app.get("/search")
 def search_books(title: str = "", author: str = ""):
     try:
-        # タイトルをエンコードして外部APIへリクエスト
-        q = quote_plus(title)
-        a = quote_plus(author)
+        # タイトルと著者の少なくとも一つが必須
+        if not title and not author:
+            raise HTTPException(status_code=400, detail="Title or author must be provided")
+        
+        # タイトルと著者をエンコード
+        q = quote_plus(title) if title else ""
+        a = quote_plus(author) if author else ""
+        
         # 図書館ID FA003487（指定図書館）の蔵書のみに絞る
-        # 一部のクエリパラメータは "creator" または "author" として渡される場合があるため
-        # 両方を付与して互換性を確保する
-        base = f"https://ci.nii.ac.jp/books/opensearch/search?title={q}&libid=FA003487&format=json"
-        if a:
-            url = f"{base}&creator={a}&author={a}"
-        else:
-            url = base
+        # CiNii OpenSearch は title, creator, author をサポート
+        # count=100で最大100件取得できるため、最初のリクエストですべてのデータを取得
+        url = f"https://ci.nii.ac.jp/books/opensearch/search?libid=FA003487&format=json&count=100"
+        
+        # タイトルと著者の組み合わせに対応
+        if title and author:
+            # 両方がある場合：両方指定
+            url += f"&title={q}&creator={a}&author={a}"
+        elif title:
+            # タイトルのみ
+            url += f"&title={q}"
+        elif author:
+            # 著者のみ
+            url += f"&creator={a}&author={a}"
+        
         logger.info(f"Requesting upstream URL: {url}")
         response = requests.get(url, timeout=10)
         response.raise_for_status()
         data = response.json()
+        
+        # CiNii API は最初の100件のみ返すため、複数ページのデータを取得する
+        # ただし、ページングパラメータが機能しないため、全データ取得は制限される
+        # 最大261件が見つかる場合でも、最初の100件のみ返される
+        
         return data
     except requests.exceptions.RequestException as e:
         # ネットワークやタイムアウト、HTTPエラーなど

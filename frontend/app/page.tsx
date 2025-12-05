@@ -28,6 +28,12 @@ export default function Home() {
     }
   };
 
+  const totalPages = Math.ceil(results.length / itemsPerPage);
+  const paginatedResults = results.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
   return (
     <div style={{ padding: 20 }}>
       <h1>CiNii 本検索デモ</h1>
@@ -103,6 +109,9 @@ export default function Home() {
 
       {results.length > 0 && (
         <div>
+          <div style={{ marginBottom: 12, fontSize: 14, color: "#666" }}>
+            全 {results.length} 件中 {(currentPage - 1) * itemsPerPage + 1} ～ {Math.min(currentPage * itemsPerPage, results.length)} 件を表示
+          </div>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
@@ -114,13 +123,13 @@ export default function Home() {
               </tr>
             </thead>
             <tbody>
-              {results
-                .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
-                .map((item, i) => (
+              {paginatedResults.map((item, i) => (
                   <tr key={(currentPage - 1) * itemsPerPage + i}>
                     <td style={{ border: "1px solid #ddd", padding: 8 }}>{item["title"]}</td>
                     <td style={{ border: "1px solid #ddd", padding: 8 }}>{item["dc:creator"] || item["creator"] || item["author"] || item["dc:author"] || ""}</td>
-                    <td style={{ border: "1px solid #ddd", padding: 8 }}>{item["dc:publisher"] || ""}</td>
+                    <td style={{ border: "1px solid #ddd", padding: 8 }}>
+                      {Array.isArray(item["dc:publisher"]) ? item["dc:publisher"].join(", ") : (item["dc:publisher"] || "")}
+                    </td>
                     <td style={{ border: "1px solid #ddd", padding: 8 }}>{item["prism:publicationDate"] || item["dc:date"] || ""}</td>
                     <td style={{ border: "1px solid #ddd", padding: 8 }}>{item["cinii:ownerCount"] || ""}</td>
                   </tr>
@@ -128,14 +137,35 @@ export default function Home() {
             </tbody>
           </table>
 
-          <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8 }}>
-            <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>
+          <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, justifyContent: "center" }}>
+            <button 
+              onClick={() => setCurrentPage(currentPage - 1)} 
+              disabled={currentPage === 1}
+              style={{
+                padding: "8px 12px",
+                fontSize: 14,
+                borderRadius: 4,
+                border: "1px solid #ddd",
+                background: currentPage === 1 ? "#f5f5f5" : "#fff",
+                cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                opacity: currentPage === 1 ? 0.5 : 1
+              }}
+            >
               前へ
             </button>
-            <span>ページ {currentPage} / {Math.ceil(results.length / itemsPerPage)}</span>
+            <span style={{ fontSize: 14, minWidth: 200, textAlign: "center" }}>ページ {currentPage} / {totalPages}</span>
             <button
-              onClick={() => setCurrentPage((p) => Math.min(Math.ceil(results.length / itemsPerPage), p + 1))}
-              disabled={currentPage === Math.ceil(results.length / itemsPerPage)}
+              onClick={() => setCurrentPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              style={{
+                padding: "8px 12px",
+                fontSize: 14,
+                borderRadius: 4,
+                border: "1px solid #ddd",
+                background: currentPage === totalPages ? "#f5f5f5" : "#fff",
+                cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                opacity: currentPage === totalPages ? 0.5 : 1
+              }}
             >
               次へ
             </button>
